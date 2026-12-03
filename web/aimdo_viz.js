@@ -1762,12 +1762,9 @@ function createPanel() {
     document.body.appendChild(panel);
     applyOffsets();
 
-    // restore docked placement once ComfyUI has built the topbar. Until the container
-    // exists we wait — the panel sits floating in its persisted spot in the meantime.
-    // The topbar can mount well after this extension loads (slow startup), so we watch
-    // the DOM instead of giving up after a fixed time, and never clear the saved docked
-    // flag ourselves. Any user-initiated drag or explicit undock during the wait cancels
-    // the wait so we don't yank the panel out from under them.
+    // redock once the topbar mounts, which can be long after load. Until then the panel
+    // floats; a drag or undock during the wait cancels it, and after 60s we stop watching
+    // in case the topbar never mounts. The saved docked flag is kept either way.
     if (isDocked) {
         isDocked = false;  // dock() guards on this; reset so it actually runs
         autoDockPending = true;
@@ -1778,6 +1775,7 @@ function createPanel() {
         const dockObserver = new MutationObserver(tryDock);
         dockObserver.observe(document.body, { childList: true, subtree: true });
         tryDock();
+        setTimeout(() => dockObserver.disconnect(), 60000);
     }
 
     // width changes shift ro to anchor one edge (unless suppressed by the left handle).
